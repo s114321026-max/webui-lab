@@ -1,0 +1,7 @@
+[
+  { "id": "dashboard",     "icon": "📊", "title": "活動總覽", "active": true },
+  { "id": "create-event",  "icon": "➕", "title": "新增活動" },
+  { "id": "registrations", "icon": "📝", "title": "報名名單" },
+  { "id": "checkins",      "icon": "📍", "title": "簽到紀錄" },
+  { "id": "admins",        "icon": "🔑", "title": "管理員審核" }
+]

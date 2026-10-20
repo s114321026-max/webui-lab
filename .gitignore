@@ -30,3 +30,6 @@ venv/
 # 資料庫（本機測試資料）
 *.db
 *.sqlite3
+
+checkin.db
+__pycache__/

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>WKE教務系統</title>
+  <title>活動簽到後台</title>
 
   <!-- 子路徑部署：必須和實際網址一致 -->
   <base href="/s114321026/admin/">
@@ -15,7 +15,7 @@
   <header class="top-header">
     <div class="header-left">
       <button type="button" id="menu-toggle" class="btn-menu" aria-label="切換選單" aria-expanded="false" aria-controls="sidebar">☰</button>
-      <div class="header-title">WKE教務系統</div>
+      <div class="header-title">活動簽到後台</div>
     </div>
     <div class="header-actions">
       <button type="button" id="theme-toggle" class="btn-theme">🌙 切換深色</button>
@@ -36,14 +36,33 @@
       </nav>
     </aside>
 
-    <main class="main-content" id="main">
-      <h1 class="page-title">儀表板 (Dashboard)</h1>
-      <section class="card-grid" id="card-container">
-        <!-- 載入前的佔位卡片 -->
-        <article class="card">
-          <h3>課程管理</h3>
-          <p>載入中...</p>
-        </article>
+        <main class="main-content" id="main">
+      <h1 class="page-title">活動總覽</h1>
+
+      <!-- 每個 view 對應 admin_menu.json 的一個 id，一次只顯示一個 -->
+      <div class="view" id="view-dashboard">
+        <section class="card-grid" id="card-container">
+          <article class="card">
+            <h3>活動</h3>
+            <p>載入中...</p>
+          </article>
+        </section>
+      </div>
+
+      <section class="view" id="view-create-event" hidden>
+        <p>新增活動表單（下一步製作）</p>
+      </section>
+
+      <section class="view" id="view-registrations" hidden>
+        <p>報名名單（之後製作）</p>
+      </section>
+
+      <section class="view" id="view-checkins" hidden>
+        <p>簽到紀錄（之後製作）</p>
+      </section>
+
+      <section class="view" id="view-admins" hidden>
+        <p>管理員審核（之後製作）</p>
       </section>
     </main>
 

@@ -73,8 +73,8 @@ async function loadSidebar() {
   if (!list) return;
  
   try {
-    const response = await fetch("json/teacher_ops.json");
-    if (!response.ok) throw new Error(`teacher_ops.json 讀取失敗 (${response.status})`);
+    const response = await fetch("json/admin_menu.json");
+    if (!response.ok) throw new Error(`admin_menu.json 讀取失敗 (${response.status})`);
  
     const items = await response.json();
     list.replaceChildren();
@@ -97,10 +97,14 @@ async function loadSidebar() {
     list.replaceChildren(el("li", "nav-item", "無法載入選單"));
   }
 
-  function showPage(item) {
-  const title = document.querySelector(".page-title");
-  title.textContent = item.title;
-}
+    function showPage(item) {
+    document.querySelector(".page-title").textContent = item.title;
+
+    // 只顯示 id 是 view-{item.id} 的區塊，其他全部隱藏
+    document.querySelectorAll(".view").forEach((view) => {
+      view.hidden = view.id !== `view-${item.id}`;
+    });
+  }
 }
  
 // ---------- 4. Dashboard 卡片選取（W05 互動） ----------
@@ -115,35 +119,61 @@ function setSelectedCard(card) {
   card.classList.add("is-selected");
 }
  
-// ---------- 5. 讀取 dashboard_cards.json，產生 Main 卡片 ----------
+// ---------- 5. 讀取 /api/events，產生活動卡片（W06） ----------
+function formatTime(isoString) {
+  return new Date(isoString).toLocaleString("zh-TW", { dateStyle: "short", timeStyle: "short" });
+}
+
 async function loadDashboardCards() {
   const container = document.getElementById("card-container");
   if (!container) return;
- 
-  try {
-    const response = await fetch("json/dashboard_cards.json");
-    if (!response.ok) throw new Error(`dashboard_cards.json 讀取失敗 (${response.status})`);
- 
-    const cards = await response.json();
-    container.replaceChildren();
- 
-    cards.forEach((card) => {
-      const article = el("article", "card");
- 
-      const header = el("div", "card-header");
-      header.append(el("h3", "", card.title ?? ""), el("span", "card-tag", card.tag ?? ""));
- 
-      article.append(
-        header,
-        el("div", "card-value", String(card.value ?? "")),
-        el("p", "", card.description ?? "")
-      );
-      article.addEventListener("click", () => setSelectedCard(article));
-      container.appendChild(article);
-    });
-  } catch (error) {
 
-    console.error("載入儀表板卡片錯誤:", error);
-    container.replaceChildren(el("p", "", "無法載入卡片資料"));
+  // 第 1 層：網路錯誤（伺服器沒開、斷線），fetch 根本拿不到回應
+  let response;
+  try {
+    response = await fetch("../api/events");
+  } catch (error) {
+    console.error("無法連線:", error);
+    container.replaceChildren(el("p", "", "無法連線到伺服器，請稍後再試"));
+    return;
   }
-    }
+
+  // 第 2 層：HTTP 錯誤（有回應，但狀態碼不是 200 系列）
+  if (!response.ok) {
+    container.replaceChildren(el("p", "", `讀取活動失敗（HTTP ${response.status}）`));
+    return;
+  }
+
+  // 第 3 層：JSON 格式錯誤
+  let items;
+  try {
+    items = await response.json();
+  } catch (error) {
+    console.error("JSON 格式錯誤:", error);
+    container.replaceChildren(el("p", "", "活動資料格式錯誤"));
+    return;
+  }
+
+  // 第 4 層：空資料
+  if (items.length === 0) {
+    container.replaceChildren(el("p", "", "目前沒有活動"));
+    return;
+  }
+
+  // 都沒問題：JSON → DOM
+  container.replaceChildren();
+  items.forEach((item) => {
+    const article = el("article", "card");
+
+    const header = el("div", "card-header");
+    header.append(el("h3", "", item.name), el("span", "card-tag", `半徑 ${item.radius_m}m`));
+
+    article.append(
+      header,
+      el("div", "card-value", formatTime(item.start_time)),
+      el("p", "", `結束：${formatTime(item.end_time)}`)
+    );
+    article.addEventListener("click", () => setSelectedCard(article));
+    container.appendChild(article);
+  });
+}
