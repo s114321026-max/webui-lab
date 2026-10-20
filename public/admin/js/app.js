@@ -87,6 +87,7 @@ async function loadSidebar() {
         list.querySelectorAll(".nav-item").forEach((n) => n.classList.remove("active"));
         li.classList.add("active");
         closeSidebarOnMobile();
+        showPage(item);
       });
  
       list.appendChild(li);
@@ -95,6 +96,11 @@ async function loadSidebar() {
     console.error("載入側邊欄錯誤:", error);
     list.replaceChildren(el("li", "nav-item", "無法載入選單"));
   }
+
+  function showPage(item) {
+  const title = document.querySelector(".page-title");
+  title.textContent = item.title;
+}
 }
  
 // ---------- 4. Dashboard 卡片選取（W05 互動） ----------

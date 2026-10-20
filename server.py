@@ -2,12 +2,15 @@ import os
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
+
 app = FastAPI()
-public_directory = os.path.join(os.path.dirname(__file__), "site")
+public_directory = os.path.join(os.path.dirname(__file__), "public")
 
 class HtmlCssOnlyStaticFiles(StaticFiles):
     allowed_extensions = {".css", ".html", ".svg", ".json", ".js"}
     allowed_directories = {"js", "json", "css", "images"}
+
+
 
 # 1. 支援帶有學號前綴的靜態資源存取（解決 base href 造成的 404）
 app.mount(
