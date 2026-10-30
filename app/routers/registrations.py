@@ -1,0 +1,98 @@
+from datetime import datetime
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.auth import get_current_user
+from app.db import get_db
+from app.models import Checkin, Event, Registration, User
+from app.routers.events import EventOut
+
+
+router = APIRouter(prefix="/api/registrations", tags=["registrations"])
+
+
+class JoinRequest(BaseModel):
+    """加入活動時，前端送來的資料"""
+    code: str = Field(min_length=4, max_length=12)
+
+
+@router.post("/join", response_model=EventOut, status_code=201)
+def join_event(
+    data: JoinRequest,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    code = data.code.strip().upper()
+
+    # 1. 用邀請碼找活動
+    event = db.scalar(select(Event).where(Event.invite_code == code))
+    if event is None:
+        raise HTTPException(status_code=404, detail="邀請碼不正確")
+
+    # 2. 活動已經結束就不能加入
+    if event.end_time < datetime.now():
+        raise HTTPException(status_code=400, detail="這個活動已經結束")
+
+    # 3. 不能重複加入
+    exists = db.scalar(
+        select(Registration).where(
+            Registration.event_id == event.id,
+            Registration.user_id == user.user_id,
+        )
+    )
+    if exists:
+        raise HTTPException(status_code=409, detail="你已經加入這個活動")
+
+    db.add(Registration(event_id=event.id, user_id=user.user_id))
+    db.commit()
+    return event
+
+@router.get("/me", response_model=list[EventOut])
+def my_events(
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """目前使用者加入的所有活動"""
+    stmt = (
+        select(Event)
+        .join(Registration, Registration.event_id == Event.id)
+        .where(Registration.user_id == user.user_id)
+        .order_by(Event.start_time)
+    )
+    return db.scalars(stmt).all()
+
+
+@router.delete("/{event_id}", status_code=204)
+def leave_event(
+    event_id: int,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """退出活動（刪除自己的報名紀錄）"""
+    reg = db.scalar(
+        select(Registration).where(
+            Registration.event_id == event_id,
+            Registration.user_id == user.user_id,
+        )
+    )
+    if reg is None:
+        raise HTTPException(status_code=404, detail="你沒有加入這個活動")
+
+    checked_in = db.scalar(
+        select(Checkin).where(
+            Checkin.event_id == event_id,
+            Checkin.user_id == user.user_id,
+        )
+    )
+    if checked_in:
+        raise HTTPException(status_code=400, detail="已經簽到，無法退出")
+
+    event = db.get(Event, event_id)
+    if event and event.start_time <= datetime.now():
+        raise HTTPException(status_code=400, detail="活動已經開始，無法退出")
+
+    db.delete(reg)
+    db.commit()

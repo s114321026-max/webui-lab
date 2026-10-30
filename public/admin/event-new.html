@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <base href="/s114321026/">
+  <title>新增活動</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <style>
+    /* 暫時的樣式，之後排版時移到 css 檔 */
+    #map { height: 320px; margin-bottom: 8px; }
+    label { display: block; margin-bottom: 8px; }
+  </style>
+</head>
+<body>
+  <main>
+        <p><a href="admin/">← 回到後台</a></p>
+    <h1>新增活動</h1>
+
+    <form id="event-form">
+      <label>活動名稱 <input name="name" required maxlength="100"></label>
+      <label>地點名稱 <input name="location_name" maxlength="100"></label>
+      <label>活動說明 <textarea name="description" maxlength="500"></textarea></label>
+      <label>開始時間 <input type="datetime-local" name="start_time" required></label>
+      <label>結束時間 <input type="datetime-local" name="end_time" required></label>
+
+      <p>活動地點：點地圖選擇位置，可拖曳標記微調</p>
+      <div id="map"></div>
+      <button type="button" id="use-location">使用我目前的位置</button>
+      <p id="location-status">尚未設定活動地點</p>
+      <input type="hidden" name="latitude">
+      <input type="hidden" name="longitude">
+
+      <label>簽到範圍半徑（公尺） <input type="number" name="radius_m" value="100" min="1" max="1000" required></label>
+
+      <button type="submit">建立活動</button>
+    </form>
+
+    <p id="message"></p>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/event-new.js"></script>
+</body>
+</html>

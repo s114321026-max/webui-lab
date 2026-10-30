@@ -347,3 +347,12 @@ body {
 [hidden] {
   display: none !important;
 }
+
+#map { height: 320px; margin-bottom: 8px; }
+#event-form label { display: block; margin-bottom: 8px; }
+
+.status-tag { font-size: 0.75rem; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.status-upcoming { background: #dbeafe; color: #1d4ed8; }
+.status-ongoing  { background: #dcfce7; color: #15803d; }
+.status-ended    { background: #e5e7eb; color: #6b7280; }
+.card.is-ended   { opacity: 0.6; }

@@ -26,12 +26,16 @@ class Event(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     name: Mapped[str] = mapped_column(String(100))
+    location_name: Mapped[str] = mapped_column(String(100), default="")
+    description: Mapped[str] = mapped_column(String(500), default="")
     start_time: Mapped[datetime] = mapped_column(DateTime)
     end_time: Mapped[datetime] = mapped_column(DateTime)
     # GPS 地理圍欄：活動地點座標 + 允許簽到的半徑（公尺）
     latitude: Mapped[float] = mapped_column(Float)
     longitude: Mapped[float] = mapped_column(Float)
     radius_m: Mapped[int] = mapped_column(Integer, default=100)
+    # 邀請碼：參加者輸入它來加入活動，建立活動時由後端自動產生
+    invite_code: Mapped[str] = mapped_column(String(12), unique=True, index=True)
     # 建立者：連到 users 表，權限檢查就靠這一欄
     owner_user_id: Mapped[str] = mapped_column(ForeignKey("users.user_id"))
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)

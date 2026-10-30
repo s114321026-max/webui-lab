@@ -4,12 +4,29 @@
 // 資料路徑為相對路徑，會依 index.html 的 <base href> 自動組合
 // =============================================================
  
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
   initMenuToggle();
   initThemeToggle();
-  loadSidebar();
+  const me = await loadMe(); // 先知道是誰，Sidebar 才知道要顯示哪些群組
+  loadSidebar(me);
   loadDashboardCards();
+  
 });
+
+// 讀取目前使用者，並把名字顯示在右上角
+async function loadMe() {
+  try {
+    const res = await apiFetch("api/me");
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const me = await res.json();
+    const btn = document.querySelector(".btn-login");
+    if (btn) btn.textContent = me.display_name;
+    return me;
+  } catch (error) {
+    console.error("讀取使用者失敗:", error);
+    return null;
+  }
+}
  
 // 建立元素的小工具：用 textContent 填字，不使用 innerHTML，避免 JSON 內容被當成 HTML 執行
 function el(tag, className, text) {
@@ -67,46 +84,64 @@ function initThemeToggle() {
   });
 }
  
-// ---------- 3. 讀取 teacher_ops.json，產生 Sidebar ----------
-async function loadSidebar() {
+// ---------- 3. 讀取選單 json，依角色產生分群組的 Sidebar ----------
+async function loadSidebar(me) {
   const list = document.getElementById("sidebar-items");
   if (!list) return;
- 
+
   try {
     const response = await fetch("json/admin_menu.json");
     if (!response.ok) throw new Error(`admin_menu.json 讀取失敗 (${response.status})`);
- 
-    const items = await response.json();
+
+    const groups = await response.json();
+    const isOrganizer = me?.role === "organizer";
+    const visibleItems = [];
+
     list.replaceChildren();
- 
-    items.forEach((item) => {
-      const li = el("li", item.active ? "nav-item active" : "nav-item");
-      li.append(el("span", "nav-icon", item.icon ?? ""), el("span", "nav-text", item.title ?? ""));
- 
-      li.addEventListener("click", () => {
-        list.querySelectorAll(".nav-item").forEach((n) => n.classList.remove("active"));
-        li.classList.add("active");
-        closeSidebarOnMobile();
-        showPage(item);
+    groups.forEach((group) => {
+      if (group.organizerOnly && !isOrganizer) return; // 不是主辦人就跳過整個群組
+
+      list.appendChild(el("li", "nav-group-title", group.group));
+      group.items.forEach((item) => {
+        const li = el("li", "nav-item");
+        li.dataset.id = item.id;
+        li.append(el("span", "nav-icon", item.icon ?? ""), el("span", "nav-text", item.title ?? ""));
+        li.addEventListener("click", () => {
+          selectItem(item);
+          closeSidebarOnMobile();
+        });
+        list.appendChild(li);
+        visibleItems.push(item);
       });
- 
-      list.appendChild(li);
     });
+    // 網址有 ?code= 就直接打開「加入活動」，否則選第一個
+    const hasCode = new URLSearchParams(location.search).has("code");
+    const startItem = visibleItems.find((i) => i.id === "join" && hasCode) ?? visibleItems[0];
+    if (startItem) selectItem(startItem);
+
   } catch (error) {
     console.error("載入側邊欄錯誤:", error);
     list.replaceChildren(el("li", "nav-item", "無法載入選單"));
   }
 
+  // 標示目前選取的項目，並切換到對應的 view
+  function selectItem(item) {
+    list.querySelectorAll(".nav-item").forEach((n) => {
+      n.classList.toggle("active", n.dataset.id === item.id);
+    });
+    showPage(item);
+  }
+
     function showPage(item) {
     document.querySelector(".page-title").textContent = item.title;
-
-    // 只顯示 id 是 view-{item.id} 的區塊，其他全部隱藏
     document.querySelectorAll(".view").forEach((view) => {
       view.hidden = view.id !== `view-${item.id}`;
     });
+
+    // 地圖建立時區塊是隱藏的，顯示後要讓 Leaflet 重新量一次大小
+    if (item.id === "create-event" && typeof map !== "undefined") map.invalidateSize();
   }
 }
- 
 // ---------- 4. Dashboard 卡片選取（W05 互動） ----------
 // Event：使用者 click 某一張 .card
 // Function：setSelectedCard(card)
@@ -131,7 +166,7 @@ async function loadDashboardCards() {
   // 第 1 層：網路錯誤（伺服器沒開、斷線），fetch 根本拿不到回應
   let response;
   try {
-    response = await fetch("../api/events");
+    response = await apiFetch("api/events");
   } catch (error) {
     console.error("無法連線:", error);
     container.replaceChildren(el("p", "", "無法連線到伺服器，請稍後再試"));
@@ -168,12 +203,13 @@ async function loadDashboardCards() {
     const header = el("div", "card-header");
     header.append(el("h3", "", item.name), el("span", "card-tag", `半徑 ${item.radius_m}m`));
 
-    article.append(
-      header,
-      el("div", "card-value", formatTime(item.start_time)),
-      el("p", "", `結束：${formatTime(item.end_time)}`)
-    );
-    article.addEventListener("click", () => setSelectedCard(article));
+    article.append(header, el("div", "card-value", formatTime(item.start_time)));
+    if (item.location_name) article.append(el("p", "", `📍 ${item.location_name}`));
+    article.append(el("p", "", `結束：${formatTime(item.end_time)}`));
+    if (item.description) article.append(el("p", "card-desc", item.description));
+
+    article.addEventListener("click", () => {
+    location.href = `admin/event.html?id=${item.id}`;});
     container.appendChild(article);
   });
 }
