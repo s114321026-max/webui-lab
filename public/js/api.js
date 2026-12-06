@@ -4,15 +4,30 @@
 // - 其他頁面（後台、開發測試）：帶上測試帳號標頭 X-Dev-User
 // =============================================================
 
-// 網址有 ?as=xxx 就切換測試帳號，並記在瀏覽器裡
+// 網址有 ?as=xxx 就切換測試帳號、?key=xxx 就記住模擬模式金鑰
 function getDevUser() {
-  const fromUrl = new URLSearchParams(location.search).get("as");
+  const params = new URLSearchParams(location.search);
+  const fromUrl = params.get("as");
+  const keyFromUrl = params.get("key");
   try {
-    if (fromUrl === "line") localStorage.removeItem("devUser"); // ?as=line → 退出測試模式，改用 LINE 登入
-    else if (fromUrl) localStorage.setItem("devUser", fromUrl);
+    if (fromUrl === "line") {          // ?as=line → 退出測試模式，連金鑰一起清掉
+      localStorage.removeItem("devUser");
+      localStorage.removeItem("devKey");
+    } else if (fromUrl) {
+      localStorage.setItem("devUser", fromUrl);
+    }
+    if (keyFromUrl) localStorage.setItem("devKey", keyFromUrl);
     return localStorage.getItem("devUser") || "";
   } catch (e) {
     return fromUrl || "";
+  }
+}
+
+function getDevKey() {
+  try {
+    return localStorage.getItem("devKey") || new URLSearchParams(location.search).get("key") || "";
+  } catch (e) {
+    return new URLSearchParams(location.search).get("key") || "";
   }
 }
 
@@ -32,7 +47,10 @@ function apiFetch(url, options = {}) {
     headers.set("Authorization", `Bearer ${idToken}`);
   } else {
     const devUser = getDevUser();
-    if (devUser) headers.set("X-Dev-User", devUser);
+    if (devUser) {
+      headers.set("X-Dev-User", devUser);
+      headers.set("X-Dev-Key", getDevKey());
+    }
   }
   return fetch(url, { ...options, headers });
 }

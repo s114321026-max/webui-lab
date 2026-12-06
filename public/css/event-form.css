@@ -1,0 +1,210 @@
+/* ==========================================================================
+   新增／編輯活動表單（admin/event-new.html，以及後台首頁的「新增活動」）
+   Mobile first：欄位全寬，768px 以上時間欄位並排
+   ========================================================================== */
+
+.form-page {
+  max-width: 760px;
+}
+
+#event-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-size);
+}
+
+/* 每一組欄位是一張卡片 */
+.form-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 1rem;
+  box-shadow: var(--card-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  min-width: 0;
+}
+
+.form-card legend {
+  float: left;              /* 讓 legend 變成卡片內的標題，而不是壓在邊框上 */
+  width: 100%;
+  font-weight: 600;
+  font-size: 1rem;
+}
+
+#event-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0;
+  font-size: var(--font-md);
+  color: var(--text-secondary);
+}
+
+/* 輸入框：放大、加邊框、跟著深色模式變色 */
+#event-form input,
+#event-form textarea,
+#event-form select,
+#broadcast-form textarea {
+  width: 100%;
+  padding: 0.65rem 0.75rem;
+  font-size: 1rem;
+  font-family: inherit;
+  color: var(--text-primary);
+  background-color: var(--bg-page);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius);
+}
+
+#event-form textarea,
+#broadcast-form textarea {
+  resize: vertical;
+}
+
+#event-form input:focus,
+#event-form textarea:focus,
+#broadcast-form textarea:focus {
+  outline: none;
+  border-color: var(--primary-color);
+  box-shadow: var(--focus-ring);
+}
+
+body.dark-theme #event-form input {
+  color-scheme: dark;       /* 日期選擇器的圖示在深色模式也看得到 */
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.9rem;
+}
+
+.form-hint {
+  font-size: var(--font-md);
+  color: var(--text-secondary);
+}
+
+#event-form #map {
+  height: 320px;
+  margin: 0;
+  border-radius: var(--radius);
+}
+
+.map-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+/* 按鈕（跟活動詳細頁同樣式；後台首頁沒載入 event-detail.css，所以這裡也定義一次） */
+#event-form .btn-primary,
+#event-form .btn-secondary,
+#event-form button[type="submit"],
+#use-location {
+  display: inline-block;
+  padding: 0.6rem 1.25rem;
+  border-radius: var(--radius);
+  font-size: var(--font-md);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+#event-form button[type="submit"] {
+  background-color: var(--primary-color);
+  color: var(--primary-contrast);
+  border: none;
+}
+
+#event-form button[type="submit"]:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+#use-location,
+#event-form .btn-secondary {
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+.form-message {
+  text-align: right;
+  color: var(--text-secondary);
+}
+
+@media (min-width: 768px) {
+  .form-row {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* label 被設成 flex，會蓋掉 hidden 屬性，要明確寫回來 */
+#event-form [hidden] {
+  display: none;
+}
+
+/* ---------- 編輯活動頁上方的管理區：邀請碼＋QR Code ---------- */
+.manage-card {
+  display: flex;
+  flex-direction: row;          /* .form-card 預設是直排，這裡改成橫排（太窄時自動換行） */
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: var(--gap-size);
+}
+
+.manage-invite {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.manage-invite .invite-code {
+  font-size: 1.6rem;
+  font-weight: 600;
+  letter-spacing: 0.15em;
+  color: var(--primary-color);
+}
+
+.manage-card .btn-secondary,
+.manage-card .btn-primary {
+  display: inline-block;
+  padding: 0.55rem 1rem;
+  font-family: inherit;
+  font-size: var(--font-md);
+  text-decoration: none;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.manage-card .btn-secondary {
+  color: var(--text-primary);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+}
+
+.manage-card .btn-primary {
+  color: var(--primary-contrast);
+  background-color: var(--primary-color);
+  border: none;
+}
+
+/* 報名名單卡片和表單之間留空 */
+#manage-registrations {
+  margin-top: var(--gap-size);
+}
+
+#manage-registrations .card-header h2 {
+  margin: 0;
+  font-size: 1rem;
+}

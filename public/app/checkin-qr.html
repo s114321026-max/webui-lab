@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>簽到 QR Code</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="../css/style.css?v=20261206b">
+  <link rel="stylesheet" href="../css/event-detail.css?v=20261206b">
+  <link rel="stylesheet" href="../css/checkin.css?v=20261206b">
+</head>
+<body>
+  <!-- 主辦人在現場用電腦或平板打開這頁，讓參加者掃描 -->
+  <header class="top-header">
+    <div class="header-left">
+      <a id="back-link" href="./" class="btn-back">← 回到活動</a>
+    </div>
+    <div class="header-actions">
+      <button type="button" id="theme-toggle" class="btn-theme">🌙 切換深色</button>
+    </div>
+  </header>
+
+  <main class="qr-page">
+    <h1 id="qr-event-name">載入中…</h1>
+    <p class="checkin-hint">請用 LINE 打開「活動簽到」→「現場簽到」掃描</p>
+
+    <div id="qr-box" class="qr-box"></div>
+
+    <p class="qr-countdown" id="qr-countdown"><span id="qr-seconds">--</span> 秒後更新</p>
+    <p class="qr-code-label">無法掃描的人，請輸入簽到碼</p>
+    <p class="qr-code-text" id="qr-code-text">--- ---</p>
+    <p id="qr-status" class="checkin-message error" hidden></p>
+  </main>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="../js/api.js?v=20261206b"></script>
+  <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  <script src="../js/liff-init.js?v=20261206b"></script>
+  <script src="../js/theme.js?v=20261206b"></script>
+  <script src="../js/checkin-qr.js?v=20261206b"></script>
+</body>
+</html>

@@ -1,0 +1,147 @@
+/* ==========================================================================
+   宣傳內容：公告、連結、活動流程（promo.js 產生的畫面）
+   ========================================================================== */
+
+.promo-announcement {
+  padding: 0.9rem 1rem;
+  margin-bottom: 1rem;
+  background-color: var(--warning-bg);
+  border-left: 4px solid var(--warning);
+  border-radius: 8px;
+}
+
+.promo-announcement p {
+  margin-top: 0.35rem;
+  white-space: pre-line;   /* 公告裡的換行照樣顯示 */
+  line-height: 1.6;
+}
+
+/* 連結：手機一欄，平板以上兩欄 */
+.promo-links {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.promo-link {
+  display: flex;
+  flex-direction: column;
+  padding: 0.75rem 1rem;
+  text-decoration: none;
+  color: var(--text-primary);
+  background-color: var(--bg-page);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+}
+
+.promo-link-label {
+  font-weight: 600;
+  color: var(--primary-color);
+}
+
+.promo-link-domain {
+  font-size: var(--font-md);
+  color: var(--text-secondary);
+}
+
+.promo-subtitle {
+  font-size: var(--font-md);
+  margin-bottom: 0.5rem;
+}
+
+.promo-agenda {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.promo-agenda li {
+  display: flex;
+  gap: 1rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px dashed var(--border-color);
+}
+
+.promo-agenda li:last-child {
+  border-bottom: none;
+}
+
+.agenda-time {
+  flex: 0 0 4.5em;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+@media (min-width: 768px) {
+  .promo-links {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* ---------- 表單裡的編輯器（新增／編輯活動） ---------- */
+.row-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.row-editor .rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.editor-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.editor-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.editor-row input.input-time {
+  flex: 0 0 5.5em;
+}
+
+.btn-del-row {
+  min-height: 32px;
+  flex: 0 0 auto;
+  width: 2.25rem;
+  height: 2.25rem;
+  color: var(--danger-text);
+  background: transparent;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.btn-add-row {
+  align-self: flex-start;
+  padding: 0.45rem 0.9rem;
+  font-family: inherit;
+  color: var(--primary-color);
+  background: transparent;
+  border: 1px dashed var(--primary-color);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.btn-add-row:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* 手機上連結的「名稱」和「網址」上下排，輸入框才不會太窄 */
+@media (max-width: 479px) {
+  #links-editor .editor-row {
+    flex-wrap: wrap;
+  }
+  #links-editor .editor-row input {
+    flex-basis: calc(100% - 2.75rem);
+  }
+}

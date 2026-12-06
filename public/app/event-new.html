@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <base href="../">
+  <title>新增活動</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="css/style.css?v=20261206b">
+  <link rel="stylesheet" href="css/event-detail.css?v=20261206b">
+  <link rel="stylesheet" href="css/event-form.css?v=20261206c">
+  <link rel="stylesheet" href="css/promo.css?v=20261206b">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+</head>
+<body>
+
+  <!-- 1. Header：跟活動詳細頁一樣 -->
+  <header class="top-header">
+    <div class="header-left">
+      <a href="app/" class="btn-back">← 回到首頁</a>
+    </div>
+    <div class="header-actions">
+      <button type="button" id="theme-toggle" class="btn-theme">🌙 切換深色</button>
+    </div>
+  </header>
+
+  <main class="detail-page form-page">
+    <h1 class="page-title">新增活動</h1>
+
+    <!-- 編輯既有活動時才顯示：邀請碼、簽到 QR Code（event-manage.js） -->
+    <section class="form-card manage-card" id="manage-top" hidden>
+      <div class="manage-invite">
+        <span class="form-hint">邀請碼</span>
+        <strong class="invite-code" id="ev-code">------</strong>
+        <button type="button" id="copy-code" class="btn-secondary">複製邀請碼</button>
+      </div>
+      <a id="qr-link" href="#" class="btn-primary manage-qr">📱 顯示簽到 QR Code</a>
+    </section>
+
+    <form id="event-form">
+      <!-- 2. 基本資料 -->
+      <fieldset class="form-card">
+        <legend>基本資料</legend>
+        <label>活動名稱 <input name="name" required maxlength="100" placeholder="例如：期中專題發表"></label>
+        <label>地點名稱 <input name="location_name" maxlength="100" placeholder="例如：科技學院 101 教室"></label>
+        <label>報名人數上限 <input type="number" name="max_participants" min="1" max="10000" step="1" placeholder="留空＝不限制"></label>
+        <label>活動說明 <textarea name="description" maxlength="500" rows="4" placeholder="給參加者看的說明（選填）"></textarea></label>
+      </fieldset>
+
+      <!-- 3. 時間：桌機並排兩欄 -->
+      <fieldset class="form-card">
+        <legend>活動時間</legend>
+        <div class="form-row">
+          <label>開始時間 <input type="datetime-local" name="start_time" required></label>
+          <label>結束時間 <input type="datetime-local" name="end_time" required></label>
+        </div>
+      </fieldset>
+
+      <!-- 4. 地點與簽到範圍 -->
+      <fieldset class="form-card">
+        <legend>活動地點與簽到範圍</legend>
+        <p class="form-hint">點地圖選擇位置，可拖曳標記微調</p>
+        <div id="map"></div>
+        <div class="map-actions">
+          <button type="button" id="use-location" class="btn-secondary">📍 使用我目前的位置</button>
+          <p id="location-status" class="form-hint">尚未設定活動地點</p>
+        </div>
+        <input type="hidden" name="latitude">
+        <input type="hidden" name="longitude">
+        <label>簽到範圍半徑（公尺） <input type="number" name="radius_m" value="100" min="1" max="1000" step="1" placeholder="留空＝不限距離"></label>
+        <label>簽到 QR Code 更新頻率
+          <select name="qr_period">
+            <option value="15">每 15 秒（防代簽最嚴格）</option>
+            <option value="30" selected>每 30 秒（建議）</option>
+            <option value="60">每 60 秒（人多、排隊時）</option>
+            <option value="0">固定不更換（可印在海報上，防代簽較弱）</option>
+            <option value="custom">自訂秒數…</option>
+          </select>
+        </label>
+        <label class="qr-custom" hidden>自訂秒數（10～600 秒）
+          <input type="number" name="qr_custom" min="10" max="600" step="1" placeholder="例如 45">
+        </label>
+      </fieldset>
+
+      <fieldset class="form-card">
+        <legend>宣傳內容（選填）</legend>
+        <label>公告 <textarea name="announcement" maxlength="300" rows="3" placeholder="例如：場地改到 B201、記得帶學生證"></textarea></label>
+
+        <div class="row-editor" id="links-editor" data-max="5">
+          <p class="form-hint">相關連結（最多 5 個，只接受 https:// 開頭），例如官方帳號、報名表單、Instagram</p>
+          <div class="rows"></div>
+          <button type="button" class="btn-add-row">＋ 新增連結</button>
+        </div>
+
+        <div class="row-editor" id="agenda-editor" data-max="20">
+          <p class="form-hint">活動流程（最多 20 項）</p>
+          <div class="rows"></div>
+          <button type="button" class="btn-add-row">＋ 新增流程</button>
+        </div>
+      </fieldset>
+
+      <div class="form-actions">
+        <a href="app/" class="btn-secondary">取消</a>
+        <button type="submit" class="btn-primary">建立活動</button>
+      </div>
+      <p id="message" class="form-message"></p>
+    </form>
+
+    <!-- 編輯既有活動時才顯示：報名名單（event-manage.js） -->
+    <section class="form-card" id="manage-registrations" hidden>
+      <div class="card-header">
+        <h2>報名名單</h2>
+        <span class="card-tag" id="reg-count">0 人</span>
+        <button type="button" id="export-csv" class="btn-secondary">⬇ 匯出出席紀錄（CSV）</button>
+      </div>
+      <p id="reg-status">載入中…</p>
+      <div class="table-wrap">
+        <table class="reg-table" id="reg-table" hidden>
+          <thead>
+            <tr><th>#</th><th>名字</th><th>報名時間</th><th></th></tr>
+          </thead>
+          <tbody id="reg-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 編輯既有活動時才顯示：發公告給所有報名者（event-manage.js） -->
+    <section class="form-card" id="manage-broadcast" hidden>
+      <h2>發送公告</h2>
+      <p class="form-hint">會用 LINE 發給所有報名的人，開頭自動加上「📢【活動名稱】公告」。每個收到的人算 1 則免費額度。</p>
+      <form id="broadcast-form">
+        <textarea name="text" required maxlength="500" rows="4" placeholder="例如：明天請提早 10 分鐘到場"></textarea>
+        <div class="form-actions">
+          <button type="submit" class="btn-primary">發送</button>
+        </div>
+        <p id="broadcast-message" class="form-message"></p>
+      </form>
+    </section>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="js/api.js?v=20261206b"></script>
+  <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  <script src="js/liff-init.js?v=20261206b"></script>
+  <script src="js/theme.js?v=20261206b"></script>
+  <script src="js/event-manage.js?v=20261206d"></script>
+  <script src="js/event-new.js?v=20261206c"></script>
+</body>
+</html>

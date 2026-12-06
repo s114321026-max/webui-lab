@@ -2,18 +2,25 @@
   {
     "group": "使用者",
     "items": [
-      { "id": "my-events", "icon": "📋", "title": "我的活動" },
-      { "id": "join",      "icon": "🎟️", "title": "加入活動" },
-      { "id": "checkin",   "icon": "📍", "title": "現場簽到" }
+      { "id": "my-events", "icon": "📋", "title": "我的活動", "tab": "活動" },
+      { "id": "checkin",   "icon": "📍", "title": "現場簽到", "tab": "簽到" },
+      { "id": "join",      "icon": "🎟️", "title": "加入活動", "tab": "加入活動" }
     ]
   },
   {
     "group": "主辦人",
     "organizerOnly": true,
     "items": [
-      { "id": "dashboard",    "icon": "📊", "title": "活動管理" },
+      { "id": "dashboard",    "icon": "📊", "title": "活動管理", "tab": "管理" },
       { "id": "create-event", "icon": "➕", "title": "新增活動" },
-      { "id": "admins",       "icon": "🔑", "title": "主辦人審核" }
+      { "id": "qr",           "icon": "📱", "title": "顯示簽到 QR Code" }
+    ]
+  },
+  {
+    "group": "系統管理",
+    "adminOnly": true,
+    "items": [
+      { "id": "admins",       "icon": "🔑", "title": "主辦人管理" }
     ]
   }
 ]

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>活動資訊</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="../css/style.css?v=20261206b">
+  <link rel="stylesheet" href="../css/event-detail.css?v=20261206b">
+  <link rel="stylesheet" href="../css/checkin.css?v=20261206b">
+  <link rel="stylesheet" href="../css/promo.css?v=20261206b">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+</head>
+<body>
+  <!-- 參加者看到的活動詳細頁（主辦人用的是 event-new.html，可以直接編輯） -->
+  <header class="top-header">
+    <div class="header-left">
+      <a href="./" class="btn-back">← 回到首頁</a>
+    </div>
+    <div class="header-actions">
+      <button type="button" id="theme-toggle" class="btn-theme">🌙 切換深色</button>
+    </div>
+  </header>
+
+  <main class="detail-page">
+    <p id="status">載入中…</p>
+
+    <article id="event" hidden>
+      <div class="detail-title">
+        <div>
+          <h1 id="ev-name"></h1>
+          <span id="ev-status" class="status-tag"></span>
+        </div>
+      </div>
+
+      <div class="detail-grid">
+        <!-- 0. 主辦人的宣傳內容：公告、連結、流程（沒有內容就不顯示） -->
+        <section class="card card-wide" id="promo-card" hidden>
+          <div id="promo"></div>
+        </section>
+
+        <!-- 1. 我的簽到狀態：參加者最在意的，放最上面 -->
+        <section class="card">
+          <h2>我的簽到</h2>
+          <p id="my-checkin" class="checkin-message"></p>
+          <a id="go-checkin" href="./?view=checkin" class="btn-checkin btn-link" hidden>📷 前往簽到</a>
+        </section>
+
+        <!-- 2. 活動資訊 -->
+        <section class="card">
+          <h2>活動資訊</h2>
+          <dl class="info-list">
+            <dt>開始</dt><dd id="ev-start"></dd>
+            <dt>結束</dt><dd id="ev-end"></dd>
+            <dt>地點</dt><dd id="ev-location"></dd>
+            <dt>說明</dt><dd id="ev-description" class="pre-line"></dd>
+          </dl>
+        </section>
+
+        <!-- 3. 地點 -->
+        <section class="card card-map">
+          <h2>活動地點</h2>
+          <div id="map"></div>
+          <a id="nav-link" href="#" target="_blank" rel="noopener" class="btn-secondary nav-btn">🧭 用 Google Maps 導航</a>
+        </section>
+      </div>
+
+      <!-- 4. 退出活動（只有還沒開始的活動可以退出） -->
+      <div class="leave-area" id="leave-area" hidden>
+        <button type="button" id="leave-btn" class="btn-remove">退出活動</button>
+      </div>
+    </article>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="../js/api.js?v=20261206b"></script>
+  <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  <script src="../js/liff-init.js?v=20261206b"></script>
+  <script src="../js/theme.js?v=20261206b"></script>
+  <script src="../js/event-utils.js?v=20261206b"></script>
+  <script src="../js/promo.js?v=20261206b"></script>
+  <script src="../js/my-event.js?v=20261206c"></script>
+</body>
+</html>

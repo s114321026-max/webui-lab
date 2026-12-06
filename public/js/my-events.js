@@ -1,36 +1,11 @@
 // =============================================================
-// my-events.js — 我的活動：列出已加入的活動、狀態、排序、退出
+// my-events.js — 我的活動：列出已加入的活動、狀態、排序、退出（已結束的另外放）
 // 會用到 app.js 的 el() 和 formatTime()，所以要在 app.js 之後載入
 // =============================================================
 
 let myEventsCache = []; // 從後端拿到的資料存在這裡，切換排序時不用重新呼叫 API
 
-const STATUS_LABEL = { upcoming: "未開始", ongoing: "進行中", ended: "已結束" };
-const STATUS_ORDER = { ongoing: 0, upcoming: 1, ended: 2 };
-
-// 依目前時間判斷活動狀態
-function getStatus(item, now = new Date()) {
-  if (now > new Date(item.end_time)) return "ended";
-  if (now >= new Date(item.start_time)) return "ongoing";
-  return "upcoming";
-}
-
-// 依選擇的方式排序（複製一份再排，不改動原本的資料）
-function sortEvents(items, mode) {
-  const list = [...items];
-  const start = (x) => new Date(x.start_time).getTime();
-
-  if (mode === "start-asc") return list.sort((a, b) => start(a) - start(b));
-  if (mode === "start-desc") return list.sort((a, b) => start(b) - start(a));
-  if (mode === "name") return list.sort((a, b) => a.name.localeCompare(b.name, "zh-Hant"));
-
-  // 預設：依狀態，同狀態再依時間
-  return list.sort((a, b) => {
-    const diff = STATUS_ORDER[getStatus(a)] - STATUS_ORDER[getStatus(b)];
-    if (diff !== 0) return diff;
-    return getStatus(a) === "ended" ? start(b) - start(a) : start(a) - start(b);
-  });
-}
+// STATUS_LABEL、getStatus()、sortEvents()、renderEventSections() 都在 event-utils.js
 
 async function loadMyEvents() {
   const container = document.querySelector("#my-events");
@@ -38,7 +13,10 @@ async function loadMyEvents() {
 
   try {
     const res = await apiFetch("api/registrations/me");
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      throw new Error(body.detail || `HTTP ${res.status}`); // 顯示後端的原因，例如「模擬模式金鑰錯誤」
+    }
     myEventsCache = await res.json();
     renderMyEvents();
   } catch (err) {
@@ -53,7 +31,7 @@ function renderMyEvents() {
     return;
   }
   const mode = document.querySelector("#my-events-sort")?.value ?? "status";
-  container.replaceChildren(...sortEvents(myEventsCache, mode).map(renderMyEventCard));
+  renderEventSections(container, myEventsCache, mode, renderMyEventCard);
 }
 
 function renderMyEventCard(item) {
@@ -72,9 +50,17 @@ function renderMyEventCard(item) {
   if (status === "upcoming") {
     const leaveBtn = el("button", "btn-leave", "退出活動");
     leaveBtn.type = "button";
-    leaveBtn.addEventListener("click", () => leaveEvent(item, leaveBtn));
+    leaveBtn.addEventListener("click", (e) => {
+      e.stopPropagation(); // 不要觸發卡片本身的點擊（進詳細頁）
+      leaveEvent(item, leaveBtn);
+    });
     article.append(leaveBtn);
   }
+
+  // 點卡片 → 參加者的活動詳細頁
+  article.addEventListener("click", () => {
+    location.href = `app/my-event.html?id=${item.id}`;
+  });
   return article;
 }
 
@@ -97,5 +83,4 @@ async function leaveEvent(item, button) {
 
 // 切換排序：用快取的資料重新排列，不呼叫 API
 document.querySelector("#my-events-sort")?.addEventListener("change", renderMyEvents);
-
-loadMyEvents();
+// 不在這裡呼叫 loadMyEvents()：要等 app.js 完成 LINE 登入後再載入，不然會用錯身分

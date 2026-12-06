@@ -1,0 +1,123 @@
+/* ==========================================================================
+   layout-tabbar.css — 手機版排版：底部分頁列（樣式參考 Cal.com）
+   想換回漢堡選單：把 app/index.html 裡載入這個檔案的 <link> 拿掉即可
+   ========================================================================== */
+
+/* ---------- 手機（767px 以下）：用底部分頁列取代漢堡＋Sidebar ---------- */
+@media (max-width: 767px) {
+  .btn-menu,
+  .sidebar,
+  .main-footer {
+    display: none !important;
+  }
+
+  .layout-container {
+    padding: 1rem 1rem calc(var(--tabbar-height) + 1rem + env(safe-area-inset-bottom));
+  }
+
+  .tab-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 20;
+    display: flex;
+    height: calc(var(--tabbar-height) + env(safe-area-inset-bottom));
+    padding-bottom: env(safe-area-inset-bottom);   /* iPhone 底部橫條的空間 */
+    background-color: var(--bg-surface);
+    border-top: 1px solid var(--border-color);
+  }
+
+  .tab-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-height: 0;
+    padding: 0;
+    background: none;
+    border: none;
+    border-radius: 0;
+    font-family: inherit;
+    font-size: var(--font-sm);
+    font-weight: 500;
+    color: var(--text-secondary);
+    cursor: pointer;
+  }
+
+  .tab-item:hover {
+    background: none;
+  }
+
+  .tab-icon {
+    font-size: 1.375rem;
+    line-height: 1;
+    filter: grayscale(1);        /* 沒選到的圖示變灰 */
+    opacity: 0.6;
+  }
+
+  .tab-item.active {
+    color: var(--primary-color);
+    font-weight: 600;
+  }
+
+  .tab-item.active .tab-icon {
+    filter: none;
+    opacity: 1;
+  }
+}
+
+/* 「管理」頁上方的捷徑按鈕（新增活動、主辦人審核） */
+.manage-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.manage-actions button {
+  flex: 1;
+  min-height: 44px;
+  font-size: var(--font-md);
+  font-weight: 600;
+  color: var(--text-primary);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+}
+
+/* 電腦版 Sidebar 已經有這些項目，不需要捷徑 */
+@media (min-width: 768px) {
+  .manage-actions {
+    display: none;
+  }
+}
+
+/* ---------- 子畫面的返回按鈕（新增活動、主辦人審核） ---------- */
+/* 電腦版有 Sidebar 可以點，不需要；手機版沒有 Sidebar，才顯示 */
+.btn-back-view {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .btn-back-view {
+    display: inline-flex;
+    align-items: center;
+    min-height: 0;
+    margin-bottom: 0.75rem;
+    padding: 0.4rem 0;
+    font-family: inherit;
+    font-size: var(--font-md);
+    font-weight: 500;
+    color: var(--primary-color);
+    background: none;
+    border: none;
+    cursor: pointer;
+  }
+}
+
+/* 被藏起來的捷徑按鈕（沒權限的畫面） */
+.manage-actions button[hidden] {
+  display: none;
+}

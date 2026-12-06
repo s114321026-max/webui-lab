@@ -1,3 +1,5 @@
+import hmac
+
 from fastapi import Depends, Header, HTTPException
 from sqlalchemy.orm import Session
 
@@ -8,10 +10,12 @@ from app.models import User
 
 # ===== 開發用測試帳號：只有 .env 的 DEV_MODE=1 時才能用 =====
 DEV_USERS = {
-    "dev-admin": ("測試管理員", "admin"),
-    "dev-owner": ("測試主辦人", "organizer"),
-    "dev-user": ("測試參加者", "user"),
-    "dev-user2": ("測試參加者2", "user"),
+    "dev-admin":   ("測試管理員", "admin"),       # 審核主辦人
+    "dev-owner":   ("測試主辦人", "organizer"),   # 大部分測試活動的建立者
+    "dev-owner2":  ("測試主辦人2", "organizer"),  # 測「不能動別人的活動」
+    "dev-user":    ("測試參加者", "user"),        # 已加入多個活動、有簽到紀錄
+    "dev-user2":   ("測試參加者2", "user"),       # 已加入但沒簽到（缺席）
+    "dev-user3":   ("測試參加者3", "user"),       # 什麼都沒加入（測空白畫面）
 }
 DEFAULT_DEV_USER = "dev-owner"
 
@@ -19,6 +23,7 @@ DEFAULT_DEV_USER = "dev-owner"
 def get_current_user(
     authorization: str | None = Header(default=None),
     x_dev_user: str | None = Header(default=None),
+    x_dev_key: str | None = Header(default=None),
     db: Session = Depends(get_db),
 ) -> User:
     """回傳目前的使用者
@@ -49,6 +54,9 @@ def get_current_user(
     # 以前沒帶任何身分時會自動當成 dev-owner，結果 LINE 還沒登入完成就送出的請求，
     # 被當成主辦人處理了。現在沒帶身分一律當作未登入。
     if config.DEV_MODE and x_dev_user:
+        # 金鑰不對就拒絕：就算上線時忘了關模擬模式，別人也無法冒用測試帳號
+        if not config.DEV_KEY or not hmac.compare_digest(x_dev_key or "", config.DEV_KEY):
+            raise HTTPException(status_code=401, detail="模擬模式金鑰錯誤")
         user_id = x_dev_user
         if user_id not in DEV_USERS:
             raise HTTPException(status_code=401, detail="未知的測試帳號")

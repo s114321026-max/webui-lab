@@ -20,7 +20,7 @@ let circle = null; // 簽到範圍圓圈
 function setLocation(lat, lng, note) {
   form.latitude.value = lat.toFixed(6);
   form.longitude.value = lng.toFixed(6);
-  const radius = Number(form.radius_m.value) || 100;
+  const radius = Number(form.radius_m.value) || 0; // 空白（不限距離）就不畫範圍圓圈
 
   if (!marker) {
     marker = L.marker([lat, lng], { draggable: true }).addTo(map);
@@ -86,7 +86,12 @@ form.addEventListener("submit", async (e) => {
     end_time: fd.get("end_time"),
     latitude: Number(fd.get("latitude")),
     longitude: Number(fd.get("longitude")),
-    radius_m: Number(fd.get("radius_m")),
+    radius_m: Number(fd.get("radius_m")) || 0, // 空白 → 0（不限距離）
+    qr_period: getQrPeriod(),
+    max_participants: Number(fd.get("max_participants")) || 0, // 空白 → 0（不限制）
+    announcement: (fd.get("announcement") || "").trim(),
+    links: linksEditor.get(),
+    agenda: agendaEditor.get(),
   };
 
   const button = form.querySelector('button[type="submit"]');
@@ -109,8 +114,10 @@ form.addEventListener("submit", async (e) => {
     }
 
     if (editId) {
-     location.href = `admin/event.html?id=${body.id}`; // 編輯完直接回詳細頁
-      return;
+      message.textContent = `✅ 已儲存（${new Date().toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit" })}）`;
+      document.title = body.name;
+      if (typeof setManageLimit === "function") setManageLimit(body.max_participants); // 名單的「x / 上限」跟著更新
+      return; // 編輯完留在這一頁，可以繼續改
     }
     message.textContent = `已建立活動「${body.name}」（編號 ${body.id}）`;
     form.reset();
@@ -124,12 +131,120 @@ form.addEventListener("submit", async (e) => {
   }
 });
 
+// ===== 宣傳內容：連結、活動流程（可以新增／刪除的列） =====
+// fields 決定每一列有哪些輸入框，例如連結是「名稱＋網址」、流程是「時間＋內容」
+function makeRowEditor(editorId, fields) {
+  const editor = form.querySelector(`#${editorId}`);
+  const rows = editor.querySelector(".rows");
+  const addBtn = editor.querySelector(".btn-add-row");
+  const max = Number(editor.dataset.max);
+
+  function updateAddButton() {
+    addBtn.disabled = rows.children.length >= max; // 到上限就不能再加
+  }
+
+  function addRow(values = {}) {
+    if (rows.children.length >= max) return;
+    const row = document.createElement("div");
+    row.className = "editor-row";
+
+    fields.forEach((f) => {
+      const input = document.createElement("input");
+      input.dataset.key = f.key;           // 不設 name，避免混進 FormData
+      input.type = f.type || "text";
+      input.placeholder = f.placeholder;
+      input.maxLength = f.maxLength;
+      input.value = values[f.key] ?? "";
+      if (f.className) input.className = f.className;
+      row.append(input);
+    });
+
+    const del = document.createElement("button");
+    del.type = "button";
+    del.className = "btn-del-row";
+    del.textContent = "✕";
+    del.setAttribute("aria-label", "刪除這一列");
+    del.addEventListener("click", () => {
+      row.remove();
+      updateAddButton();
+    });
+    row.append(del);
+
+    rows.append(row);
+    updateAddButton();
+  }
+
+  addBtn.addEventListener("click", () => addRow());
+
+  return {
+    // 讀出所有列；整列都空白的直接略過
+    get() {
+      return [...rows.children]
+        .map((row) => Object.fromEntries(
+          [...row.querySelectorAll("input")].map((i) => [i.dataset.key, i.value.trim()]),
+        ))
+        .filter((item) => Object.values(item).some((v) => v));
+    },
+    // 編輯時載入原本的資料
+    set(list) {
+      rows.replaceChildren();
+      list.forEach((item) => addRow(item));
+      updateAddButton();
+    },
+  };
+}
+
+const linksEditor = makeRowEditor("links-editor", [
+  { key: "label", placeholder: "名稱，例如：加入官方帳號", maxLength: 30 },
+  { key: "url", placeholder: "https://…", maxLength: 300, type: "url" },
+]);
+const agendaEditor = makeRowEditor("agenda-editor", [
+  { key: "time", placeholder: "14:00", maxLength: 20, className: "input-time" },
+  { key: "title", placeholder: "內容，例如：開場致詞", maxLength: 50 },
+]);
+// 新增完活動、表單清空時，連結和流程也一起清空
+form.addEventListener("reset", () => setTimeout(() => {
+  linksEditor.set([]);
+  agendaEditor.set([]);
+}));
+
+// ===== QR Code 更新秒數：常用選項＋自訂 =====
+const QR_PRESETS = ["0", "15", "30", "60"];
+const qrCustomLabel = form.querySelector(".qr-custom");
+
+// 選「自訂秒數…」才顯示輸入框
+function toggleQrCustom() {
+  const isCustom = form.qr_period.value === "custom";
+  qrCustomLabel.hidden = !isCustom;
+  form.qr_custom.required = isCustom;
+}
+form.qr_period.addEventListener("change", toggleQrCustom);
+form.addEventListener("reset", () => setTimeout(toggleQrCustom)); // 表單清空後也要同步
+
+// 送出時：選項就用選項的值，自訂就用輸入的值
+function getQrPeriod() {
+  return form.qr_period.value === "custom" ? Number(form.qr_custom.value) : Number(form.qr_period.value);
+}
+
+// 編輯時：秒數是常用選項就選它，不是就切到「自訂」並填入
+function setQrPeriod(seconds) {
+  const value = String(seconds);
+  if (QR_PRESETS.includes(value)) {
+    form.qr_period.value = value;
+  } else {
+    form.qr_period.value = "custom";
+    form.qr_custom.value = value;
+  }
+  toggleQrCustom();
+}
+
 // ===== 編輯模式：載入原本的活動資料 =====
 async function loadForEdit() {
   if (!editId) return;
 
   document.title = "編輯活動";
   document.querySelector("h1").textContent = "編輯活動";
+  document.querySelector(".form-actions a").textContent = "回到首頁"; // 編輯時「取消」改成比較準確的說法
   form.querySelector('button[type="submit"]').textContent = "儲存變更";
 
   try {
@@ -142,13 +257,28 @@ async function loadForEdit() {
     form.description.value = ev.description;
     form.start_time.value = ev.start_time.slice(0, 16);
     form.end_time.value = ev.end_time.slice(0, 16);
-    form.radius_m.value = ev.radius_m; // 要在 setLocation 之前，圓圈才會用對的半徑
+    form.radius_m.value = ev.radius_m || ""; // 0（不限距離）顯示成空白；要在 setLocation 之前，圓圈才會用對的半徑
+    setQrPeriod(ev.qr_period);
+    form.max_participants.value = ev.max_participants || ""; // 0（不限制）顯示成空白
+    form.announcement.value = ev.announcement ?? "";
+    linksEditor.set(ev.links ?? []);
+    agendaEditor.set(ev.agenda ?? []);
 
     setLocation(ev.latitude, ev.longitude, "目前的活動地點");
     map.setView([ev.latitude, ev.longitude], 17);
+
+    document.title = ev.name;
+    if (typeof renderManage === "function") renderManage(ev); // 邀請碼、QR Code、報名名單
   } catch (err) {
     message.textContent = `載入活動失敗：${err.message}`;
   }
 }
 
-loadForEdit();
+// event-new.js 有兩個地方在用：
+// - 主頁面的「新增活動」：app.js 已經登入過了，這裡不用再登入
+// - 單獨打開的編輯頁：要先登入，再載入活動資料
+if (typeof loadMe === "undefined") {
+  initLiff()
+    .then(loadForEdit)
+    .catch((err) => alert(`LINE 登入失敗：${err.message}`));
+}

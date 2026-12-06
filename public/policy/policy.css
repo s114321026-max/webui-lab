@@ -1,0 +1,22 @@
+/* 隱私權政策、服務條款共用的簡單樣式（獨立頁面，不依賴主介面的 CSS） */
+:root { color-scheme: light dark; --primary: #185FA5; }
+body {
+  margin: 0;
+  font-family: "Noto Sans TC", system-ui, -apple-system, "Microsoft JhengHei", sans-serif;
+  line-height: 1.75;
+  color: #1e293b;
+  background: #f8fafc;
+}
+main { max-width: 720px; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
+h1 { font-size: 1.5rem; margin: 0 0 0.25rem; }
+h2 { font-size: 1.1rem; margin: 2rem 0 0.5rem; color: var(--primary); }
+.updated { color: #64748b; font-size: 0.9rem; margin: 0 0 1.5rem; }
+table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+th, td { text-align: left; padding: 0.5rem; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+a { color: var(--primary); }
+@media (prefers-color-scheme: dark) {
+  :root { --primary: #378ADD; }
+  body { color: #f8fafc; background: #0f172a; }
+  th, td { border-color: #334155; }
+  .updated { color: #94a3b8; }
+}

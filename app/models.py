@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import DateTime, Float, ForeignKey, Integer, String, UniqueConstraint
+from sqlalchemy import JSON, DateTime, Float, ForeignKey, Integer, String, UniqueConstraint
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -15,8 +15,11 @@ class User(Base):
 
     user_id: Mapped[str] = mapped_column(String(64), primary_key=True)
     display_name: Mapped[str] = mapped_column(String(100), default="")
-    # 角色：user（一般）/ pending（申請中）/ organizer（主辦人）
+    # 角色：user（一般）/ organizer（主辦人）/ admin（系統管理員，新增／取消主辦人）
     role: Mapped[str] = mapped_column(String(20), default="user")
+    # （已停用）舊的「申請成為主辦人」功能留下的欄位；不再使用，但舊資料庫裡已經有這兩欄，留著避免出錯
+    role_note: Mapped[str] = mapped_column(String(100), default="")
+    role_requested_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
 
 
@@ -33,7 +36,15 @@ class Event(Base):
     # GPS 地理圍欄：活動地點座標 + 允許簽到的半徑（公尺）
     latitude: Mapped[float] = mapped_column(Float)
     longitude: Mapped[float] = mapped_column(Float)
-    radius_m: Mapped[int] = mapped_column(Integer, default=100)
+    radius_m: Mapped[int] = mapped_column(Integer, default=100)  # 0 = 不限距離
+    # 簽到 QR Code 幾秒換一次；0 = 固定不換（可以印在海報上）
+    qr_period: Mapped[int] = mapped_column(Integer, default=30)
+    # 報名人數上限；0 = 不限制
+    max_participants: Mapped[int] = mapped_column(Integer, default=0)
+    # 宣傳內容（主辦人自訂，選填）
+    announcement: Mapped[str] = mapped_column(String(300), default="")  # 公告
+    links: Mapped[list] = mapped_column(JSON, default=list)   # [{"label": "官方帳號", "url": "https://..."}]
+    agenda: Mapped[list] = mapped_column(JSON, default=list)  # [{"time": "14:00", "title": "開場"}]
     # 邀請碼：參加者輸入它來加入活動，建立活動時由後端自動產生
     invite_code: Mapped[str] = mapped_column(String(12), unique=True, index=True)
     # 建立者：連到 users 表，權限檢查就靠這一欄
@@ -50,6 +61,8 @@ class Registration(Base):
     event_id: Mapped[int] = mapped_column(ForeignKey("events.id"))
     user_id: Mapped[str] = mapped_column(ForeignKey("users.user_id"))
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.now)
+    # 行前提醒發送時間；None = 還沒發（發過就不再發，避免重複推播浪費額度）
+    reminded_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
 
 class Checkin(Base):

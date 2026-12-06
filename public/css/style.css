@@ -9,50 +9,106 @@
    ========================================================================== */
 :root {
   color-scheme: light;
- 
-  --bg-page: #f1f5f9;
+
+  /* ---- 背景層次（參考 Cal.com：白色畫布＋淺灰區塊，靠細線分層，不靠陰影） ---- */
+  --bg-page: #f8f9fa;
   --bg-surface: #ffffff;
-  --bg-sidebar: #f8fafc;
-  --bg-footer: #e2e8f0;
-  --bg-hover: #e2e8f0;
- 
-  --header-bg: #1e293b;
-  --header-text: #ffffff;
- 
-  --text-primary: #1e293b;
-  --text-secondary: #64748b;
- 
-  --border-color: #e2e8f0;
-  --primary-color: #2563eb;
+  --bg-soft: #f5f5f5;        /* 次要區塊、已結束標籤 */
+  --bg-sidebar: #ffffff;
+  --bg-footer: #f5f5f5;
+  --bg-hover: #f3f4f6;
+
+  --header-bg: #ffffff;
+  --header-text: #111111;
+
+  /* ---- 文字 ---- */
+  --text-primary: #111111;   /* 標題、主要文字 */
+  --text-body: #374151;      /* 內文 */
+  --text-secondary: #6b7280; /* 次要說明 */
+
+  /* ---- 線條 ---- */
+  --border-color: #e5e7eb;
+  --border-strong: #d1d5db;  /* hover、focus 前 */
+
+  /* ---- 主色（維持藍色） ---- */
+  --primary-color: #185FA5;
+  --primary-hover: #124B82;
+  --primary-soft: #E6F1FB;   /* Sidebar 選中、提示底色 */
   --primary-contrast: #ffffff;
- 
-  --card-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
- 
+  --focus-ring: 0 0 0 3px rgba(24, 95, 165, 0.18);
+
+  /* ---- 狀態色（只用在訊息與危險操作） ---- */
+  --success-bg: #ecfdf5;
+  --success-text: #047857;
+  --danger: #ef4444;
+  --danger-bg: #fef2f2;
+  --danger-text: #b91c1c;
+  --warning: #f59e0b;
+  --warning-bg: #fffbeb;
+
+  /* ---- 標籤（淺底深字） ---- */
+  --badge-bg: #B5D4F4;
+  --badge-text: #0C447C;
+
+  --card-shadow: none;       /* Cal.com 幾乎全扁平 */
+  --shadow-raised: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 12px rgba(0, 0, 0, 0.04);
+
+  /* ---- 形狀與尺寸 ---- */
   --gap-size: 1rem;
-  --radius: 8px;
+  --radius: 8px;             /* 按鈕、輸入框 */
+  --radius-lg: 12px;         /* 卡片 */
+  --radius-pill: 9999px;     /* 標籤、分頁 */
+  --control-height: 40px;
   --header-height: 56px;
+  --tabbar-height: 60px;
+
+  /* ---- 字體與字級（手機基準） ---- */
+  --font-sans: "Inter", -apple-system, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  --font-title: 1.25rem;     /* 20px 頁面標題（電腦 22px） */
+  --font-lg: 1rem;           /* 16px 卡片標題 */
+  --font-md: 0.875rem;       /* 14px 資訊文字、按鈕 */
+  --font-sm: 0.8125rem;      /* 13px 標籤、分頁文字 */
 }
  
 body.dark-theme {
   color-scheme: dark;
- 
-  --bg-page: #0f172a;
-  --bg-surface: #1e293b;
-  --bg-sidebar: #1e293b;
-  --bg-footer: #0b1120;
-  --bg-hover: #334155;
- 
-  --header-bg: #0b1120;
-  --header-text: #f8fafc;
- 
-  --text-primary: #f8fafc;
-  --text-secondary: #94a3b8;
- 
-  --border-color: #334155;
-  --primary-color: #3b82f6;
+
+  --bg-page: #101010;
+  --bg-surface: #1a1a1a;
+  --bg-soft: #222222;
+  --bg-sidebar: #1a1a1a;
+  --bg-footer: #101010;
+  --bg-hover: #262626;
+
+  --header-bg: #101010;
+  --header-text: #f5f5f5;
+
+  --text-primary: #f5f5f5;
+  --text-body: #d4d4d8;
+  --text-secondary: #a1a1aa;
+
+  --border-color: #2a2a2a;
+  --border-strong: #3f3f46;
+
+  --primary-color: #378ADD;
+  --primary-hover: #5AA0E6;
+  --primary-soft: #0C2A4A;
   --primary-contrast: #ffffff;
- 
-  --card-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+  --focus-ring: 0 0 0 3px rgba(55, 138, 221, 0.3);
+
+  --success-bg: #052e22;
+  --success-text: #34d399;
+  --danger: #f87171;
+  --danger-bg: #2a1414;
+  --danger-text: #fca5a5;
+  --warning: #fbbf24;
+  --warning-bg: #2a2110;
+
+  --badge-bg: #0C447C;
+  --badge-text: #B5D4F4;
+
+  --card-shadow: none;
+  --shadow-raised: 0 4px 12px rgba(0, 0, 0, 0.4);
 }
  
 /* ==========================================================================
@@ -70,8 +126,9 @@ body.dark-theme {
 }
  
 body {
-  font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans TC", Roboto, sans-serif;
+  font-family: var(--font-sans);
   line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
   background-color: var(--bg-page);
   color: var(--text-primary);
   min-height: 100vh;
@@ -100,13 +157,15 @@ body {
   gap: var(--gap-size);
   background-color: var(--header-bg);
   color: var(--header-text);
+  border-bottom: 1px solid var(--border-color);
   transition: background-color 0.3s ease;
 }
  
 .header-title {
   flex: 1;                       /* 漢堡在左、標題居中填滿、登入在右 */
   font-size: 1.125rem;
-  font-weight: 700;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
  
 .header-left,
@@ -131,31 +190,38 @@ body {
 }
  
 .btn-theme {
-  background: transparent;
-  border: 1px solid var(--header-text);
-  border-radius: 4px;
-  color: var(--header-text);
-  font-size: 0.8125rem;
-  padding: 0.3rem 0.6rem;
+  height: 36px;
+  min-height: 0;
+  padding: 0 0.75rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius);
+  color: var(--text-primary);
+  font-size: var(--font-sm);
+  font-weight: 500;
   white-space: nowrap;
   cursor: pointer;
 }
- 
+
 .btn-theme:hover {
-  background-color: rgba(255, 255, 255, 0.15);
+  background-color: var(--bg-hover);
 }
  
 .btn-login {
+  height: 36px;
+  min-height: 0;
+  padding: 0 0.9rem;
   background-color: var(--primary-color);
   color: var(--primary-contrast);
   border: none;
-  border-radius: 4px;
-  padding: 0.4rem 0.9rem;
+  border-radius: var(--radius);
+  font-size: var(--font-sm);
+  font-weight: 600;
   cursor: pointer;
 }
- 
+
 .btn-login:hover {
-  filter: brightness(1.1);
+  background-color: var(--primary-hover);
 }
  
 /* ==========================================================================
@@ -176,8 +242,8 @@ body {
   display: none;
   background-color: var(--bg-sidebar);
   border: 1px solid var(--border-color);
-  border-radius: var(--radius);
-  padding: var(--gap-size);
+  border-radius: var(--radius-lg);
+  padding: 0.75rem;
   transition: background-color 0.3s ease, border-color 0.3s ease;
 }
  
@@ -201,25 +267,40 @@ body {
   gap: 0.25rem;
 }
  
+.nav-group-title {
+  padding: 0.75rem 0.75rem 0.25rem;
+  font-size: var(--font-sm);
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.nav-group-title:first-child {
+  padding-top: 0.25rem;
+}
+
 .nav-item {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.6rem 0.75rem;
-  border-radius: 6px;
-  color: var(--text-primary);
+  min-height: 36px;
+  padding: 0.4rem 0.75rem;
+  border-radius: var(--radius);
+  font-size: var(--font-md);
+  font-weight: 500;
+  color: var(--text-body);
   cursor: pointer;
   user-select: none;
   transition: background-color 0.2s ease;
 }
- 
+
 .nav-item:hover {
   background-color: var(--bg-hover);
 }
- 
+
 .nav-item.active {
-  background-color: var(--primary-color);
-  color: var(--primary-contrast);
+  background-color: var(--primary-soft);
+  color: var(--primary-color);
+  font-weight: 600;
 }
  
 /* ==========================================================================
@@ -230,7 +311,9 @@ body {
 }
  
 .page-title {
-  font-size: 1.5rem;
+  font-size: var(--font-title);
+  font-weight: 600;
+  letter-spacing: -0.02em;
   margin-bottom: var(--gap-size);
   color: var(--text-primary);
 }
@@ -245,21 +328,23 @@ body {
   background-color: var(--bg-surface);
   color: var(--text-primary);
   border: 1px solid var(--border-color);
-  border-radius: var(--radius);
-  padding: 1.25rem;
+  border-radius: var(--radius-lg);
+  padding: 1rem;
   box-shadow: var(--card-shadow);
   transition: background-color 0.3s ease, border-color 0.3s ease;
 }
  
 .card h2,
 .card h3 {
-  font-size: 1rem;
+  font-size: var(--font-lg);
+  font-weight: 600;
   margin-bottom: 0.5rem;
 }
  
 .card p,
 .card small {
   color: var(--text-secondary);
+  font-size: var(--font-md);
 }
  
 /* 儀表板卡片內部（原本寫在 app.js 的 inline style，改放這裡才能跟著主題變色） */
@@ -273,29 +358,36 @@ body {
  
 .card-header h3 {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: var(--font-lg);
   color: var(--text-primary);
 }
  
 .card-tag {
   flex-shrink: 0;
-  padding: 2px 6px;
-  border-radius: 4px;
-  font-size: 0.75rem;
-  background-color: var(--border-color);
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  font-size: var(--font-sm);
+  font-weight: 500;
+  background-color: var(--bg-soft);
   color: var(--text-secondary);
 }
  
 .card-value {
-  margin-bottom: 0.5rem;
-  font-size: 1.75rem;
-  font-weight: 700;
-  color: var(--primary-color);
+  margin-bottom: 0.25rem;
+  font-size: var(--font-md);
+  font-weight: 500;
+  color: var(--text-primary);
 }
  
 /* W05 互動：click 後由 app.js 加上 .is-selected，一次只有一張卡片被選取 */
-.card-grid .card {
+.card-grid .card,
+#my-events .card {
   cursor: pointer;
+}
+
+.card-grid .card:hover,
+#my-events .card:hover {
+  border-color: var(--border-strong);
 }
  
 .card.is-selected {
@@ -307,10 +399,11 @@ body {
    7. Footer
    ========================================================================== */
 .main-footer {
-  padding: var(--gap-size);
+  padding: 1.5rem var(--gap-size);
   text-align: center;
-  font-size: 0.875rem;
+  font-size: var(--font-sm);
   background-color: var(--bg-footer);
+  border-top: 1px solid var(--border-color);
   color: var(--text-secondary);
   transition: background-color 0.3s ease;
 }
@@ -337,6 +430,15 @@ body {
   .btn-menu {
     display: none;
   }
+
+  /* 電腦版：標題、卡片照 Cal.com 放大一點 */
+  .page-title {
+    font-size: 1.375rem;   /* 22px */
+  }
+
+  .card {
+    padding: 1.5rem;       /* 24px */
+  }
 }
  
 @keyframes fadeIn {
@@ -351,8 +453,157 @@ body {
 #map { height: 320px; margin-bottom: 8px; }
 #event-form label { display: block; margin-bottom: 8px; }
 
-.status-tag { font-size: 0.75rem; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
-.status-upcoming { background: #dbeafe; color: #1d4ed8; }
-.status-ongoing  { background: #dcfce7; color: #15803d; }
-.status-ended    { background: #e5e7eb; color: #6b7280; }
+.status-tag { font-size: var(--font-sm); font-weight: 500; padding: 2px 12px; border-radius: var(--radius-pill); white-space: nowrap; }
+.status-ongoing  { background: var(--badge-bg); color: var(--badge-text); }
+.status-upcoming { background: transparent; color: var(--badge-text); border: 1px solid var(--badge-bg); }
+.status-ended    { background: var(--bg-soft); color: var(--text-secondary); }
 .card.is-ended   { opacity: 0.6; }
+/* ==========================================================================
+   9. 活動列表：排序列、已結束活動區（活動管理、我的活動共用）
+   ========================================================================== */
+.list-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: var(--gap-size);
+}
+
+.list-toolbar label {\1font-size: var(--font-md);
+  color: var(--text-secondary);
+}
+
+.list-toolbar select {
+  width: auto;
+  min-height: 36px;
+  padding: 0 2rem 0 0.75rem;
+  font-size: 1rem;
+}
+
+.empty-text {
+  color: var(--text-secondary);
+}
+
+.ended-section {
+  margin-top: 2rem;
+  padding-top: var(--gap-size);
+  border-top: 1px dashed var(--border-color);
+}
+
+.ended-section summary {
+  cursor: pointer;
+  font-weight: 500;
+  color: var(--text-secondary);
+  margin-bottom: var(--gap-size);
+  user-select: none;
+}
+
+.ended-section summary:hover {
+  color: var(--text-primary);
+}
+
+/* 底部分頁列：預設不顯示，有載入 layout-tabbar.css 才會在手機出現 */
+.tab-bar {
+  display: none;
+}
+
+/* ==========================================================================
+   10. 基礎元件（參考 Cal.com）
+   用 :where() 讓這裡的權重是 0：各頁面自己的 class 樣式一定會蓋過這裡
+   ========================================================================== */
+
+/* 按鈕：預設是次要按鈕（白底細框） */
+:where(button) {
+  min-height: var(--control-height);
+  padding: 0 1rem;
+  font-family: inherit;
+  font-size: var(--font-md);
+  font-weight: 600;
+  line-height: 1;
+  color: var(--text-primary);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+:where(button:hover) {
+  background-color: var(--bg-hover);
+}
+
+/* 表單送出鈕＝主要按鈕（藍底白字） */
+:where(button[type="submit"]) {
+  color: var(--primary-contrast);
+  background-color: var(--primary-color);
+  border-color: var(--primary-color);
+}
+
+:where(button[type="submit"]:hover) {
+  background-color: var(--primary-hover);
+  border-color: var(--primary-hover);
+}
+
+:where(button:disabled) {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* 輸入框、下拉選單、多行文字 */
+:where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"]), select, textarea) {
+  width: 100%;
+  min-height: var(--control-height);
+  padding: 0.5rem 0.875rem;
+  font-family: inherit;
+  font-size: 1rem;           /* 手機上 16px 以下，iPhone 點進去會自動放大畫面 */
+  color: var(--text-primary);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+:where(input:hover, select:hover, textarea:hover) {
+  border-color: var(--border-strong);
+}
+
+:where(input:focus, select:focus, textarea:focus) {
+  outline: none;
+  border-color: var(--primary-color);
+  box-shadow: var(--focus-ring);
+}
+
+:where(a) {
+  color: var(--primary-color);
+}
+
+/* ==========================================================================
+   11. 加入活動表單、退出按鈕
+   ========================================================================== */
+#join-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-width: 480px;
+  padding: 1rem;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+}
+
+#join-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  font-size: var(--font-md);
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+#join-message {
+  margin-top: 0.75rem;
+  font-size: var(--font-md);
+  color: var(--text-secondary);
+}
+
+.btn-leave {
+  margin-top: 0.75rem;
+}

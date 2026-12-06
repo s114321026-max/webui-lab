@@ -1,5 +1,5 @@
 // =============================================================
-// app.js — WKE 教務系統
+// app.js — 活動簽到系統：主介面（Sidebar、活動管理）
 // 負責：側邊欄選單、漢堡按鈕、深色模式、儀表板卡片
 // 資料路徑為相對路徑，會依 index.html 的 <base href> 自動組合
 // =============================================================
@@ -7,9 +7,14 @@
 document.addEventListener("DOMContentLoaded", async () => {
   initMenuToggle();
   initThemeToggle();
+  try {
+    await initLiff(); // 先用 LINE 登入（測試帳號模式會自動跳過）
+  } catch (err) {
+    alert(`LINE 登入失敗：${err.message}`);
+    return;
+  }
   const me = await loadMe(); // 先知道是誰，Sidebar 才知道要顯示哪些群組
-  loadSidebar(me);
-  loadDashboardCards();
+  loadSidebar(me); // 選到「我的活動」「活動管理」時才會載入資料（見 showPage）
   
 });
 
@@ -90,16 +95,20 @@ async function loadSidebar(me) {
   if (!list) return;
 
   try {
-    const response = await fetch("json/admin_menu.json");
+    const response = await fetch("json/admin_menu.json", { cache: "no-store" });
     if (!response.ok) throw new Error(`admin_menu.json 讀取失敗 (${response.status})`);
 
     const groups = await response.json();
-    const isOrganizer = me?.role === "organizer";
+    const isAdmin = me?.role === "admin";                    // 系統管理員
+    const isOrganizer = me?.role === "organizer" || isAdmin; // 管理員也能做主辦人的事
     const visibleItems = [];
 
+    const tabBar = document.getElementById("tab-bar");
     list.replaceChildren();
+    tabBar?.replaceChildren();
     groups.forEach((group) => {
       if (group.organizerOnly && !isOrganizer) return; // 不是主辦人就跳過整個群組
+      if (group.adminOnly && !isAdmin) return;         // 不是系統管理員就跳過
 
       list.appendChild(el("li", "nav-group-title", group.group));
       group.items.forEach((item) => {
@@ -112,12 +121,37 @@ async function loadSidebar(me) {
         });
         list.appendChild(li);
         visibleItems.push(item);
+
+        // 有 tab 欄位的項目，也放進手機版底部分頁列
+        if (item.tab && tabBar) {
+          const tab = el("button", "tab-item");
+          tab.type = "button";
+          tab.dataset.id = item.id;
+          tab.append(el("span", "tab-icon", item.icon ?? ""), el("span", "tab-text", item.tab));
+          tab.addEventListener("click", () => selectItem(item));
+          tabBar.appendChild(tab);
+        }
       });
     });
-    // 網址有 ?code= 就直接打開「加入活動」，否則選第一個
-    const hasCode = new URLSearchParams(location.search).has("code");
-    const startItem = visibleItems.find((i) => i.id === "join" && hasCode) ?? visibleItems[0];
+    // 網址有 ?invite= 就直接打開「加入活動」；有 ?view=checkin 這類就打開那個畫面；否則選第一個
+    const params = new URLSearchParams(location.search);
+    // 從 Rich Menu 打開時，LINE 會先把參數包在 liff.state 裡（例如 liff.state=?view=qr），
+    // 有時候還沒轉成 ?view=qr 程式就先跑到這裡了，所以兩種都要看
+    const state = params.get("liff.state");
+    if (state) new URLSearchParams(state.split("?")[1] ?? "").forEach((v, k) => params.set(k, v));
+    const wanted = params.has("invite") ? "join" : params.get("view");
+    const startItem = visibleItems.find((i) => i.id === wanted) ?? visibleItems[0];
     if (startItem) selectItem(startItem);
+
+    // 「管理」頁裡的捷徑按鈕（data-goto="畫面 id"）
+    document.querySelectorAll("[data-goto]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = visibleItems.find((i) => i.id === btn.dataset.goto);
+        if (target) selectItem(target);
+      });
+      // 沒有權限看的畫面（例如一般主辦人的「主辦人審核」），捷徑按鈕也藏起來
+      if (!visibleItems.some((i) => i.id === btn.dataset.goto)) btn.hidden = true;
+    });
 
   } catch (error) {
     console.error("載入側邊欄錯誤:", error);
@@ -129,6 +163,12 @@ async function loadSidebar(me) {
     list.querySelectorAll(".nav-item").forEach((n) => {
       n.classList.toggle("active", n.dataset.id === item.id);
     });
+    // 底部分頁列：新增活動、主辦人審核也算在「管理」底下
+    const tabId = ["create-event", "admins", "qr"].includes(item.id) ? "dashboard" : item.id;
+    document.querySelectorAll(".tab-item").forEach((t) => {
+      t.classList.toggle("active", t.dataset.id === tabId);
+    });
+    window.scrollTo(0, 0);
     showPage(item);
   }
 
@@ -137,6 +177,12 @@ async function loadSidebar(me) {
     document.querySelectorAll(".view").forEach((view) => {
       view.hidden = view.id !== `view-${item.id}`;
     });
+
+    // 每次切換到列表畫面都重新抓一次，加入／新增活動後回來就會看到最新的
+    if (item.id === "my-events" && typeof loadMyEvents === "function") loadMyEvents();
+    if (item.id === "dashboard") loadDashboardCards();
+    if (item.id === "admins") loadAdminUsers();
+    if (item.id === "qr") loadQrPicker();
 
     // 地圖建立時區塊是隱藏的，顯示後要讓 Leaflet 重新量一次大小
     if (item.id === "create-event" && typeof map !== "undefined") map.invalidateSize();
@@ -195,21 +241,89 @@ async function loadDashboardCards() {
     return;
   }
 
-  // 都沒問題：JSON → DOM
-  container.replaceChildren();
-  items.forEach((item) => {
-    const article = el("article", "card");
-
-    const header = el("div", "card-header");
-    header.append(el("h3", "", item.name), el("span", "card-tag", `半徑 ${item.radius_m}m`));
-
-    article.append(header, el("div", "card-value", formatTime(item.start_time)));
-    if (item.location_name) article.append(el("p", "", `📍 ${item.location_name}`));
-    article.append(el("p", "", `結束：${formatTime(item.end_time)}`));
-    if (item.description) article.append(el("p", "card-desc", item.description));
-
-    article.addEventListener("click", () => {
-    location.href = `admin/event.html?id=${item.id}`;});
-    container.appendChild(article);
-  });
+  // 都沒問題：存起來，切換排序時不用重新呼叫 API
+  dashboardCache = items;
+  renderDashboard();
 }
+
+let dashboardCache = [];
+
+function renderDashboard() {
+  const container = document.getElementById("card-container");
+  const mode = document.getElementById("dashboard-sort")?.value ?? "status";
+  renderEventSections(container, dashboardCache, mode, renderDashboardCard);
+}
+
+// 主辦人的活動卡片：點了進入活動詳細頁
+function renderDashboardCard(item) {
+  const status = getStatus(item);
+  const article = el("article", status === "ended" ? "card is-ended" : "card");
+
+  const header = el("div", "card-header");
+  header.append(el("h3", "", item.name), el("span", `status-tag status-${status}`, STATUS_LABEL[status]));
+
+  article.append(header, el("div", "card-value", formatTime(item.start_time)));
+  if (item.location_name) article.append(el("p", "", `📍 ${item.location_name}`));
+  article.append(el("p", "", `結束：${formatTime(item.end_time)}`));
+  const range = item.radius_m ? `半徑 ${item.radius_m}m` : "不限距離";
+  const limit = item.max_participants ? `・上限 ${item.max_participants} 人` : "";
+  article.append(el("p", "", `🎟️ 邀請碼 ${item.invite_code}・${range}${limit}`));
+
+  article.addEventListener("click", () => {
+    location.href = `app/event-new.html?id=${item.id}`; // 直接進編輯頁（邀請碼、QR Code、報名名單也在這頁）
+  });
+  return article;
+}
+
+// ---------- 6. 顯示簽到 QR Code（Rich Menu 主辦人選單的「顯示 QR」按鈕會開這裡） ----------
+// 快開始或進行中的活動只有一場 → 直接打開 QR Code 頁；不只一場或都還沒到 → 列出來讓主辦人選
+const QR_EARLY_MINUTES = 30; // 跟後端 CHECKIN_EARLY_MINUTES 一樣：開始前 30 分鐘就算「可以簽到」
+
+async function loadQrPicker() {
+  const box = document.getElementById("qr-event-list");
+  box.replaceChildren(el("p", "", "載入中..."));
+
+  let items;
+  try {
+    const res = await apiFetch("api/events");
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    items = await res.json();
+  } catch (error) {
+    box.replaceChildren(el("p", "", `讀取活動失敗：${error.message}`));
+    return;
+  }
+
+  const now = Date.now();
+  const active = items.filter((x) => getStatus(x) !== "ended");
+  const canCheckin = active.filter(
+    (x) => new Date(x.start_time).getTime() - QR_EARLY_MINUTES * 60 * 1000 <= now
+  );
+
+  if (canCheckin.length === 1) {
+    // replace：按返回鍵不會又回到這頁、再被跳走一次
+    location.replace(`app/checkin-qr.html?id=${canCheckin[0].id}`);
+    return;
+  }
+  if (active.length === 0) {
+    box.replaceChildren(el("p", "empty-text", "目前沒有進行中或即將開始的活動"));
+    return;
+  }
+
+  const grid = el("div", "card-grid");
+  sortEvents(active, "status").forEach((item) => {
+    const status = getStatus(item);
+    const card = el("article", "card");
+    const header = el("div", "card-header");
+    header.append(el("h3", "", item.name), el("span", `status-tag status-${status}`, STATUS_LABEL[status]));
+    card.append(header, el("div", "card-value", formatTime(item.start_time)));
+    if (item.location_name) card.append(el("p", "", `📍 ${item.location_name}`));
+    card.addEventListener("click", () => {
+      location.href = `app/checkin-qr.html?id=${item.id}`;
+    });
+    grid.append(card);
+  });
+  box.replaceChildren(el("p", "checkin-hint", "選擇要顯示 QR Code 的活動"), grid);
+}
+
+// 切換排序：用快取的資料重新排列
+document.getElementById("dashboard-sort")?.addEventListener("change", renderDashboard);

@@ -32,6 +32,5 @@ def handle_event(event: dict) -> None:
     if event_type == "follow":
         reply_text(event["replyToken"], "歡迎使用活動簽到系統！\n請從下方選單加入活動或簽到。")
 
-    # 有人傳文字訊息：先做「鸚鵡回覆」，確認整條路是通的
-    elif event_type == "message" and event["message"]["type"] == "text":
-        reply_text(event["replyToken"], f"你說：{event['message']['text']}")
+    # 有人傳訊息：不回覆（所有功能都從下方選單進入）
+    # 以前的「鸚鵡回覆」已移除，避免有人讓官方帳號「說」奇怪的話

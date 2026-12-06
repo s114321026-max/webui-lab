@@ -13,6 +13,8 @@ import urllib.request
 from app import config
 
 REPLY_URL = "https://api.line.me/v2/bot/message/reply"
+BOT_API = "https://api.line.me/v2/bot"
+BOT_API_DATA = "https://api-data.line.me/v2/bot"  # 上傳選單圖片要用這個網域
 VERIFY_ID_TOKEN_URL = "https://api.line.me/oauth2/v2.1/verify"
 
 
@@ -43,6 +45,62 @@ def reply_text(reply_token: str, text: str) -> None:
         method="POST",
     )
     urllib.request.urlopen(req, timeout=10)
+
+
+def call_bot_api(method: str, url: str, payload: dict | None = None,
+                 body: bytes | None = None, content_type: str = "application/json") -> dict:
+    """呼叫 Messaging API（用「蝦餃」的 Channel access token）"""
+    if payload is not None:
+        body = json.dumps(payload).encode("utf-8")
+    headers = {"Authorization": f"Bearer {config.LINE_CHANNEL_ACCESS_TOKEN}"}
+    if body is not None:
+        headers["Content-Type"] = content_type
+    req = urllib.request.Request(url, data=body, headers=headers, method=method)
+    try:
+        with urllib.request.urlopen(req, timeout=10) as res:
+            text = res.read().decode("utf-8")
+            return json.loads(text) if text else {}
+    except urllib.error.HTTPError as err:
+        # 把 LINE 說的錯誤原因帶出來，例如 400 Invalid richmenu
+        raise RuntimeError(f"LINE API {err.code}：{err.read().decode('utf-8', 'replace')}") from None
+
+
+def push_text(user_id: str, text: str) -> None:
+    """主動推播一則文字給某人（會用掉每月免費額度；對方沒加好友或封鎖了會失敗）"""
+    call_bot_api("POST", f"{BOT_API}/message/push",
+                 {"to": user_id, "messages": [{"type": "text", "text": text}]})
+
+
+def multicast_text(user_ids: list[str], text: str) -> None:
+    """同一則文字一次發給很多人（每個收到的人都算 1 則額度）；LINE 規定一次最多 500 人，超過就分批"""
+    for i in range(0, len(user_ids), 500):
+        call_bot_api("POST", f"{BOT_API}/message/multicast",
+                     {"to": user_ids[i:i + 500], "messages": [{"type": "text", "text": text}]})
+
+
+# ---------- Rich Menu（聊天室下方的圖文選單） ----------
+# 兩套選單用「名稱」來認，建立的腳本是 scripts/setup_richmenu.py
+RICHMENU_PARTICIPANT = "簽到系統-參加者"
+RICHMENU_ORGANIZER = "簽到系統-主辦人"
+
+
+def find_richmenu_id(name: str) -> str | None:
+    """用名稱找選單 ID（每次重建選單 ID 都會變，所以不寫死）"""
+    for menu in call_bot_api("GET", f"{BOT_API}/richmenu/list").get("richmenus", []):
+        if menu["name"] == name:
+            return menu["richMenuId"]
+    return None
+
+
+def set_user_richmenu(user_id: str, is_organizer: bool) -> None:
+    """主辦人綁主辦人選單；一般使用者解除綁定，就會回到預設的參加者選單"""
+    if is_organizer:
+        menu_id = find_richmenu_id(RICHMENU_ORGANIZER)
+        if menu_id is None:
+            raise RuntimeError("找不到主辦人選單，請先執行 python scripts/setup_richmenu.py")
+        call_bot_api("POST", f"{BOT_API}/user/{user_id}/richmenu/{menu_id}")
+    else:
+        call_bot_api("DELETE", f"{BOT_API}/user/{user_id}/richmenu")
 
 
 def verify_id_token(id_token: str) -> dict | None:
