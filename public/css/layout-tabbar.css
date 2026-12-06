@@ -3,8 +3,25 @@
    想換回漢堡選單：把 app/index.html 裡載入這個檔案的 <link> 拿掉即可
    ========================================================================== */
 
+/* 政策連結：電腦版已經在頁尾，所以預設不顯示，只有手機版（頁尾被藏起來）才顯示 */
+.mobile-legal {
+  display: none;
+}
+
 /* ---------- 手機（767px 以下）：用底部分頁列取代漢堡＋Sidebar ---------- */
 @media (max-width: 767px) {
+  .mobile-legal {
+    display: block;
+    margin: 2rem 0 0;
+    text-align: center;
+    font-size: var(--font-sm);
+    color: var(--text-secondary);
+  }
+
+  .mobile-legal a {
+    color: inherit;
+  }
+
   .btn-menu,
   .sidebar,
   .main-footer {
